@@ -1,4 +1,4 @@
-/* WaterMusic — หน้าแรก: เลือกห้อง */
+/* WaterMusic — หน้าแรก: เข้าร่วมห้องหรือสร้างห้อง Karaoke */
 (function () {
   const $ = (s) => document.querySelector(s);
   const store = {
@@ -21,7 +21,7 @@
     clearTimeout(t._kill);
     activeToasts.delete(t);
     t.classList.remove("show");
-    t.classList.add("dismiss"); /* fade-out พร้อมเฟดอินของใหม่ที่ตำแหน่งเดียวกัน (cross-fade ไม่ใช่ stack) */
+    t.classList.add("dismiss");
     t.addEventListener("transitionend", (e) => {
       if (e.propertyName === "opacity") t.remove();
     }, { once: true });
@@ -34,50 +34,32 @@
     const t = document.createElement("div");
     t.className = "toast " + k;
     t.innerHTML = TIC[k] + "<span></span>";
-    t.lastChild.textContent = window.t(msg);
+    t.lastChild.textContent = window.t ? window.t(msg) : msg;
     document.body.appendChild(t);
     activeToasts.add(t);
     requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("show")));
     t._kill = setTimeout(() => dismissToast(t), 2800);
   }
 
-  $("#joinKey").value = store.get("wm.lastRoom") || "";
-  $("#joinForm").onsubmit = (e) => {
-    e.preventDefault();
-    const key = cleanName($("#joinKey").value);
-    if (!key) return $("#joinKey").focus();
-    store.set("wm.lastRoom", key);
-    location.href = "/r/" + encodeURIComponent(key);
-  };
-
-  // ปุ่มมุมจอ "จอใหญ่" -> ไปที่ /host/<key>
-  const hostBtn = $("#hostBtn");
-  const hostForm = $("#hostForm");
-  function showHostForm(open) {
-    hostForm.toggleAttribute("inert", !open);
-    hostBtn.setAttribute("aria-expanded", String(open));
+  function navigate(formSelector, inputSelector, pathPrefix) {
+    const form = $(formSelector);
+    const input = $(inputSelector);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const key = cleanName(input.value);
+      if (!key) {
+        toast("กรุณาใส่ชื่อห้อง", "err");
+        input.focus();
+        return;
+      }
+      store.set("wm.lastRoom", key);
+      location.href = pathPrefix + encodeURIComponent(key);
+    });
   }
-  hostBtn.onclick = () => {
-    const open = hostForm.hasAttribute("inert");
-    showHostForm(open);
-    if (open) {
-      $("#hostKey").value = $("#joinKey").value || store.get("wm.lastRoom") || "";
-      $("#hostKey").focus();
-    }
-  };
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !hostForm.hasAttribute("inert")) {
-      showHostForm(false);
-      hostBtn.focus();
-    }
-  });
-  hostForm.onsubmit = (e) => {
-    e.preventDefault();
-    const key = cleanName($("#hostKey").value);
-    if (!key) return $("#hostKey").focus();
-    store.set("wm.lastRoom", key);
-    location.href = "/host/" + encodeURIComponent(key);
-  };
 
-  if (!store.get("wm.lastRoom")) toast('หน้าใหม่ใช่ไหม? กดปุ่ม "จอใหญ่" (มุมขวาล่าง) เพื่อเริ่มห้อง', "");
+  const lastRoom = store.get("wm.lastRoom") || "";
+  $("#joinKey").value = lastRoom;
+  $("#hostKey").value = "";
+  navigate("#joinForm", "#joinKey", "/r/");
+  navigate("#hostForm", "#hostKey", "/host/");
 })();
