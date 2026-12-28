@@ -4,38 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04122f">
-  <title>WaterMusic</title>
+  <title>WaterMusic Karaoke</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
 <svg class="icon-definitions" width="0" height="0" aria-hidden="true"><defs>
-  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6"/><path d="M12 17v4"/></symbol>
   <symbol id="i-enter" viewBox="0 0 24 24"><path d="M14 4h5v16h-5"/><path d="M4 12h10"/><path d="M10 8l4 4-4 4"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
 </defs></svg>
 
-<section id="landing">
-  <div>
-    <h1 class="brand">Water<b>Music</b></h1>
-    <p class="muted">ใส่ชื่อห้องที่ขึ้นบนจอใหญ่ หรือสแกน QR บนจอ</p>
-    <form id="joinForm" autocomplete="off">
-      <div class="keyform">
-        <input id="joinKey" placeholder="ชื่อห้อง" autocapitalize="off" autocorrect="off" enterkeyhint="go">
-        <button class="btn"><svg class="ic"><use href="#i-enter"></use></svg>เข้าห้อง</button>
-      </div>
-    </form>
-  </div>
-</section>
+<main id="landing" class="landing-home">
+  <div class="landing-shell">
+    <header class="landing-header">
+      <h1 class="brand">Water<b>Music</b></h1>
+      <p class="landing-tagline">ร้องเพลงด้วยกัน สนุกได้ทั้งปาร์ตี้</p>
+      <p class="landing-description">เลือกวิธีใช้งานเพื่อเริ่มต้น</p>
+    </header>
 
-<button class="corner right" id="hostBtn" type="button" aria-expanded="false" aria-controls="hostForm"><svg class="ic"><use href="#i-monitor"></use></svg> จอใหญ่</button>
-<form class="miniForm right menu-motion" id="hostForm" autocomplete="off" inert>
-  <input id="hostKey" placeholder="ชื่อห้อง" autocapitalize="off" autocorrect="off">
-  <button class="btn small" title="สร้างห้อง" aria-label="สร้างห้อง"><svg class="ic"><use href="#i-plus"></use></svg>สร้าง</button>
-</form>
+    <div class="landing-actions">
+      <section class="landing-card join-card" aria-labelledby="joinTitle">
+        <div class="landing-card-icon"><svg class="ic"><use href="#i-users"></use></svg></div>
+        <div class="landing-card-copy">
+          <h2 id="joinTitle">เข้าร่วมห้อง</h2>
+          <p>สำหรับแขกที่ต้องการเพิ่มเพลงเข้าคิว</p>
+        </div>
+        <form id="joinForm" class="landing-form" autocomplete="off">
+          <label for="joinKey">ชื่อห้องหรือรหัสห้อง</label>
+          <input id="joinKey" placeholder="เช่น นาคาปาร์ตี้" autocapitalize="off" autocorrect="off" enterkeyhint="go">
+          <button class="btn wide" type="submit"><svg class="ic"><use href="#i-enter"></use></svg>เข้าร่วมห้อง</button>
+        </form>
+        <p class="landing-card-hint">หรือสแกน QR Code ที่แสดงบนหน้าจอหลัก</p>
+      </section>
+
+      <section class="landing-card create-card" aria-labelledby="createTitle">
+        <div class="landing-card-icon"><svg class="ic"><use href="#i-music"></use></svg></div>
+        <div class="landing-card-copy">
+          <h2 id="createTitle">สร้างห้อง Karaoke</h2>
+          <p>สำหรับเจ้าของงานหรือผู้จัดปาร์ตี้</p>
+        </div>
+        <form id="hostForm" class="landing-form" autocomplete="off">
+          <label for="hostKey">ตั้งชื่อห้องใหม่</label>
+          <input id="hostKey" placeholder="เช่น นาคาปาร์ตี้" autocapitalize="off" autocorrect="off" enterkeyhint="go">
+          <button class="btn wide" type="submit"><svg class="ic"><use href="#i-plus"></use></svg>สร้างห้องใหม่</button>
+        </form>
+        <p class="landing-card-hint">เมื่อสร้างแล้ว จะแสดง QR Code และรหัสสำหรับแขก</p>
+      </section>
+    </div>
+
+    <footer class="landing-footer">WaterMusic Karaoke</footer>
+  </div>
+</main>
 
 <script src="/i18n.js"></script>
-  <script src="/landing.js"></script>
+<script src="/landing.js"></script>
 </body>
 </html>
