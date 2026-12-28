@@ -811,3 +811,38 @@ header.top .brand { flex: none; }
   .landing-card-copy p { margin-bottom: 15px; }
   .landing-footer { margin-top: 18px; }
 }
+
+/* Landing page override: .join-card is also used by the host screen.
+   Reset those host-screen constraints so the guest card is never clipped here. */
+#landing.landing-home .landing-card.join-card {
+  flex: initial;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: clamp(20px, 3vw, 28px);
+  padding-top: clamp(20px, 3vw, 28px);
+  padding-bottom: clamp(20px, 3vw, 28px);
+  text-align: left;
+}
+#landing.landing-home .landing-card.join-card .landing-card-copy,
+#landing.landing-home .landing-card.join-card .landing-form,
+#landing.landing-home .landing-card.join-card .landing-card-hint {
+  width: 100%;
+  min-width: 0;
+}
+#landing.landing-home .landing-card.join-card .landing-form {
+  margin-top: 0;
+}
+#landing.landing-home .landing-card.join-card .landing-card-hint {
+  margin-top: 15px;
+}
+@media (max-width: 640px) {
+  #landing.landing-home .landing-card.join-card {
+    padding: 20px;
+  }
+}
