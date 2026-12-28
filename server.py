@@ -65,7 +65,7 @@ NAME_BAD_RE = re.compile(r'[/\\?#%&=+:;@$^*"<>|{}\[\]`]')
 MAX_QUEUE = 300
 MAX_JSON_BYTES = 16 * 1024
 GUEST_STALE = 75          # seconds until a guest is no longer counted online
-HOST_TIMEOUT = 300        # close the room if the big screen is gone this long
+HOST_TIMEOUT = 10800     # close the room if the big screen is gone this long (3 hours)
 ROOM_TTL_AFTER_CLOSE = 300
 ROOMS_FORMAT = b"WaterMusic encrypted rooms v1\n"
 HOST_COOKIE = "__Host-wmh"
