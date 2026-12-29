@@ -855,7 +855,26 @@ header.top .brand { flex: none; }
 /* P1: Minimal Mode — simplified host controls for touch and TV distance */
 body.minimal-mode .side-col { display: none !important; }
 body.minimal-mode .stage-wrap { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr); }
-body.minimal-mode .stage-col { width: 100%; min-width: 0; }
+body.minimal-mode .stage-col {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+body.minimal-mode .stage {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+body.minimal-mode .controls {
+  max-height: min(38dvh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
 body.minimal-mode .controls { gap: 12px; }
 body.minimal-mode .controls .btn { min-height: 52px; padding: 14px 20px; font-size: 16px; }
 body.minimal-mode .controls .nowtitle { font-size: clamp(20px, 3vw, 32px); }
