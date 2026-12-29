@@ -1,8 +1,8 @@
 # WaterMusic P0 — Baseline and Regression Checklist
 
 Date: 2026-12-29
-Target: `lnwreaver/WaterMusic` fork, `main` baseline
-Scope: karaoke feature roadmap without subtitles.
+Target: `lnwreaver/WaterMusic` fork, `main` baseline.
+Scope: YouTube collaborative karaoke feature roadmap without subtitles or local-file audio.
 
 ## Repository baseline
 - The repository contains `server.py`, browser assets under `public/`, and `requirements.txt`.
@@ -11,8 +11,7 @@ Scope: karaoke feature roadmap without subtitles.
 - Host and guest queue renderers already expose move-up / move-down controls. Server endpoint `POST /wm/host/move` performs staff-authorized reordering.
 - Guest search currently uses text query through `GET /wm/search`; no voice-search UI was found.
 - Playback state is host-authoritative and synchronized through SSE. Host reports playback position through `POST /wm/host/pos`.
-- Current server POST parser accepts JSON only, capped at 16 KiB. There is no MP3/MP4 upload path.
-- Current player is the YouTube IFrame API with a plain iframe fallback. Do not apply local audio processing to YouTube.
+- The application uses the YouTube IFrame API for playback.
 - Room host timeout is 10,800 seconds (3 hours); closed-room TTL is 300 seconds.
 - No subtitle, lyric transcription, lyric timeline, or karaoke word-highlighting feature is included in the new scope.
 
@@ -69,7 +68,7 @@ Scope: karaoke feature roadmap without subtitles.
 ## P1 implementation acceptance gates
 - Minimal Mode must not hide room identity, emergency stop/close controls, or queue visibility needed by the host.
 - Seek-back-10-seconds must clamp to zero, use the existing host-authoritative playback revision path, and remain disabled when no current song exists.
-- Intro skip must be opt-in, disabled by default, apply only once per track start, clamp to known duration, and provide a per-track opt-out/override. Do not assume the first 15 seconds are always an intro.
+- Intro skip must be opt-in, disabled by default, apply only once per track start, and clamp to known duration. Do not assume the first 15 seconds are always an intro.
 - YouTube playback must continue using Official IFrame Embed. No download, extraction, or audio processing.
 
 ## P0 result
