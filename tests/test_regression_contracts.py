@@ -75,6 +75,18 @@ class RoomAndQueueRegressionTests(unittest.TestCase):
         self.assertFalse(server.valid_name("room?admin=1"))
 
 
+class MinimalModeRegressionTests(unittest.TestCase):
+    def test_minimal_mode_keeps_exit_control_visible_below_full_height_stage(self):
+        css = (ROOT / "public" / "style.css").read_text(encoding="utf-8")
+        host = (ROOT / "public" / "host.html").read_text(encoding="utf-8")
+        script = (ROOT / "public" / "host.js").read_text(encoding="utf-8")
+        self.assertIn('id="cMinimal"', host)
+        self.assertIn('enabled ? "ออกจาก Minimal" : "Minimal Mode"', script)
+        self.assertIn('grid-template-rows: minmax(0, 1fr) auto', css)
+        self.assertIn('max-height: min(38dvh, 300px)', css)
+        self.assertIn('overflow-y: auto', css)
+
+
 class SecondScreenRegressionTests(unittest.TestCase):
     def test_second_screen_is_guest_authenticated_and_uses_guest_sse(self):
         source = (ROOT / "server.py").read_text(encoding="utf-8")
