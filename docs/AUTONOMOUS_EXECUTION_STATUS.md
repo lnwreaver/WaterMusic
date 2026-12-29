@@ -25,29 +25,24 @@
 - Completed-song count and last ten completed song titles are tracked in room state; a recap banner appears at each 10-song milestone.
 - This is a lightweight recap, not a full report/export.
 
-### P5 — partial implementation
+### P4 — partial implementation
 - Added keyboard focus visibility and larger controls for touch/remote navigation.
 - No dedicated authenticated second-screen/mirror page has been implemented.
 - Android TV, phone, tablet, and duplicate-screen behavior still require physical device testing.
 
-## Not implemented / release blockers
+## Production validation
 
-### P4 — not implemented
-- MP3/MP4 shared playback, upload, vocal separation, and pitch shifting are not implemented.
-- Current Render Free filesystem is ephemeral; it must not be used as durable media storage.
-- A durable media storage target and authenticated media delivery design are required before upload routes can be safely enabled. No storage account, credentials, NAS, or public LAN/tunnel configuration was provided in this task.
-- Local source separation also needs a measured worker setup on the target Lenovo Z510, including available RAM, CPU time, model footprint, and file limits. Do not install large AI packages or deploy a worker without validating those constraints.
-
-### Production validation
-- GitHub Actions syntax workflow passed for PR head commit `afd90fdb74a4b2141bbf0a618b807f99c97a42dc`:
+- GitHub Actions syntax checks are required on the current feature head:
   - `python -m py_compile server.py`
   - `node --check public/host.js`
   - `node --check public/guest.js`
   - `node --check public/landing.js`
-- This is syntax validation only. No end-to-end tests, Render deploy, or physical device tests have been completed.
-- Do not merge or deploy as production-ready until the manual regression checklist and device acceptance tests pass.
+- Syntax validation is not a substitute for end-to-end or physical-device testing.
+- No production deploy is authorized by this status update.
+- Do not claim production readiness until the manual regression checklist and device acceptance tests pass.
 
 ## Scope exclusions
+- No MP3/MP4 upload, shared local-file playback, vocal separation, or pitch shifting.
 - No subtitle display, lyric transcription, lyric timing, karaoke word highlighting, or subtitle synchronization.
 - No YouTube downloading, audio extraction, or vocal separation.
 - Changes are confined to the `lnwreaver/WaterMusic` fork and this feature branch.
