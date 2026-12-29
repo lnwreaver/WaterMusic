@@ -1,0 +1,24 @@
+name: WaterMusic checks
+on:
+  push:
+    branches: [main, plan/karaoke-features-no-subtitles]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile Python server
+        run: python -m py_compile server.py
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check public/host.js
+          node --check public/guest.js
+          node --check public/landing.js
