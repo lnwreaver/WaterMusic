@@ -362,7 +362,8 @@
     const now = S.now;
     if (Math.floor(Number(S.completedSongs || 0) / 10) > Math.floor(completedSongs / 10)) {
       completedSongs = Number(S.completedSongs || 0);
-      banner("ครบ " + completedSongs + " เพลงแล้ว", "จบรอบร้องเพลง 10 เพลง");
+      const recent = (S.completedHistory || []).slice(-10);
+      banner("ครบ " + completedSongs + " เพลงแล้ว", recent.length ? recent.join(" • ") : "จบรอบร้องเพลง 10 เพลง");
     }
     playMode = S.playMode || playMode;
     updatePlayModeButton();
