@@ -95,6 +95,8 @@
   // ประตูเข้า: ยึดอุปกรณ์นี้เป็นจอใหญ่
   // ---------------------------------------------------------------- //
   $("#pwKey").value = ROOM;
+  const screenLink = $("#screenUrl");
+  if (screenLink) screenLink.href = "/screen/" + encodeURIComponent(ROOM);
   $("#gateUrl").textContent = joinUrl();
 
   function openGate(msg) {
