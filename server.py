@@ -16,6 +16,7 @@ import json
 import math
 import os
 import re
+import random
 import secrets
 import signal
 import tempfile
@@ -238,6 +239,7 @@ def new_room(key: str, password: dict) -> dict:
         "accepting": True,
         "song_limit": 0,
         "fullscreen": False,
+        "play_mode": "sequential",
         "cond": threading.Condition(),
         "created_at": time.time(),
         "closed": None,
@@ -375,6 +377,7 @@ def public_state(room: dict, guest: dict | None = None) -> dict:
         "accepting": room.get("accepting", True),
         "songLimit": room["song_limit"],
         "fullscreen": bool(room.get("fullscreen", False)),
+        "playMode": room.get("play_mode", "sequential"),
         "seq": room["seq"],
     }
 
@@ -863,7 +866,9 @@ def make_item(info: dict, guest: dict | None) -> dict:
 def advance(room: dict) -> None:
     room["play_guard_until"] = time.time() + 8
     if room["queue"]:
-        room["now"] = room["queue"].pop(0)
+        mode = room.get("play_mode", "sequential")
+        index = random.randrange(len(room["queue"])) if mode == "shuffle" else 0
+        room["now"] = room["queue"].pop(index)
         room["playing"] = True
         room["dur"] = room["now"].get("duration") or 0
     else:
@@ -1419,6 +1424,18 @@ class Handler(BaseHTTPRequestHandler):
                     state = {"songLimit": limit, "seq": room["seq"]}
                 save_rooms()
                 return self._json(200, state)
+
+            if path == "/wm/host/play-mode":
+                room = get_or_die(body.get("room", ""))
+                with room["cond"]:
+                    self._require_staff(room, body)
+                    mode = body.get("mode")
+                    if mode not in ("sequential", "shuffle", "stop_after_current"):
+                        return self._json(400, {"error": "โหมดเล่นเพลงไม่ถูกต้อง"})
+                    room["play_mode"] = mode
+                    bump(room)
+                    save_rooms()
+                return self._json(200, {"playMode": mode})
 
             if path == "/wm/host/cmd":
                 room = get_or_die(body.get("room", ""))
