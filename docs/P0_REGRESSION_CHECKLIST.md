@@ -65,7 +65,7 @@ Scope: YouTube collaborative karaoke feature roadmap without subtitles or local-
 - [ ] Tablet landscape and portrait.
 - [ ] Android TV browser / remote navigation (baseline only).
 
-## P1 implementation acceptance gates
+## Automated regression tests\n\nRun with `python -m unittest discover -s tests -v`. The suite checks room PIN verification, public room/queue state, guest-only room-state access, QR SVG generation, room-name validation, and the read-only second-screen route/SSE contract. CI also checks `screen.js` syntax.\n\n## P1 implementation acceptance gates
 - Minimal Mode must not hide room identity, emergency stop/close controls, or queue visibility needed by the host.
 - Seek-back-10-seconds must clamp to zero, use the existing host-authoritative playback revision path, and remain disabled when no current song exists.
 - Intro skip must be opt-in, disabled by default, apply only once per track start, and clamp to known duration. Do not assume the first 15 seconds are always an intro.
