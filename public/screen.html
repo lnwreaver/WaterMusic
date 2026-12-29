@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04122f">
+  <title>WaterMusic — จอแสดงผล</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/screen.css">
+</head>
+<body>
+  <main class="screen">
+    <header class="screen-head">
+      <div class="brand">Water<b>Music</b></div>
+      <div class="room" id="roomName">กำลังเชื่อมต่อ…</div>
+      <div class="mode">จอแสดงผลเท่านั้น · เสียงและการเล่นอยู่ที่จอหลัก</div>
+    </header>
+    <section class="current" aria-live="polite">
+      <img id="art" alt="" hidden>
+      <div class="current-copy">
+        <div class="eyebrow">กำลังเล่น</div>
+        <h1 id="title">กำลังโหลดสถานะห้อง…</h1>
+        <p id="artist"></p>
+        <div class="status" id="playState">กำลังเชื่อมต่อ</div>
+        <div class="progress"><i id="progress"></i></div>
+        <div class="times"><span id="position">0:00</span><span id="duration">0:00</span></div>
+      </div>
+    </section>
+    <section class="queue">
+      <div class="queue-head"><h2>คิวถัดไป</h2><span id="queueCount">0 เพลง</span></div>
+      <ol id="queueList"><li class="empty">ยังไม่มีเพลงในคิว</li></ol>
+    </section>
+    <footer id="connection">กำลังเชื่อมต่อข้อมูลสด…</footer>
+  </main>
+  <script src="/screen.js" defer></script>
+</body>
+</html>

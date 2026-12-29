@@ -16,6 +16,14 @@
   let hostSessionEstablished = false; // เคยยืนยันตัวเป็น host สำเร็จในรอบนี้ — ใช้จำแนก "โดนแย่ง" จาก "token โทรม"
   let volume = parseInt(store.get("wm.vol") || "100", 10) || 100;
   let lastNowId = null, lastCmdSeq = null;
+  let introSkippedItemId = null;
+  let playMode = "sequential";
+  let completedSongs = 0;
+  let lastAutoFullscreenPlaying = false;
+  let cheerContext = null, cheerActive = false, cheerMasterGain = null;
+  let cheerMuted = store.get("wm.cheerMuted") === "1";
+  let cheerVolume = Math.max(0, Math.min(100, Number(store.get("wm.cheerVolume") ?? 55)));
+  let introSkipEnabled = store.get("wm.introSkip") === "1";
 
   const joinUrl = () => location.origin + "/r/" + encodeURIComponent(ROOM);
   // ชื่อห้อง case-sensitive: เก็บตามที่พิมพ์ (ตัดเฉพาะยาวเกิน 40)
@@ -87,6 +95,8 @@
   // ประตูเข้า: ยึดอุปกรณ์นี้เป็นจอใหญ่
   // ---------------------------------------------------------------- //
   $("#pwKey").value = ROOM;
+  const screenLink = $("#screenUrl");
+  if (screenLink) screenLink.href = "/screen/" + encodeURIComponent(ROOM);
   $("#gateUrl").textContent = joinUrl();
 
   function openGate(msg) {
@@ -356,6 +366,21 @@
     }
 
     const now = S.now;
+    // Auto-expand the host stage when playback starts. CSS immersive mode works
+    // without browser fullscreen permission; native fullscreen still requires a user gesture.
+    const playbackActive = wantsPlayback();
+    if (playbackActive && !lastAutoFullscreenPlaying) {
+      document.body.classList.add("immersive");
+      syncFsUI();
+    }
+    lastAutoFullscreenPlaying = playbackActive;
+    if (Math.floor(Number(S.completedSongs || 0) / 10) > Math.floor(completedSongs / 10)) {
+      completedSongs = Number(S.completedSongs || 0);
+      const recent = (S.completedHistory || []).slice(-10);
+      banner("ครบ " + completedSongs + " เพลงแล้ว", recent.length ? recent.join(" • ") : "จบรอบร้องเพลง 10 เพลง");
+    }
+    playMode = S.playMode || playMode;
+    updatePlayModeButton();
     $("#idle").classList.toggle("hidden", !!now);
     $("#nowTitle").innerHTML = now ? esc(now.title) : window.t("ยังไม่มีเพลง");
     document.title = "WaterMusic";
@@ -384,6 +409,7 @@
     const nowId = now?.id ?? null;
     if (nowId !== lastNowId) {
       lastNowId = nowId;
+      introSkippedItemId = null;
       if (now) banner("กำลังเล่น", now.title || "");
       else dismissBanner();
     }
@@ -714,6 +740,17 @@
               requestPlayback(true, currentPosition()); // Play from YouTube's own controls.
             }
             restorePauseSound();
+            if (introSkipEnabled && introSkippedItemId !== S.now.id) {
+              introSkippedItemId = S.now.id;
+              try {
+                const duration = Number(player.getDuration()) || Number(S.now.duration) || 0;
+                if (duration > 15 && currentPosition() < 15) {
+                  player.seekTo(15, true);
+                  requestPlayback(true, 15);
+                  toast("ข้ามอินโทร 15 วินาที", "ok");
+                }
+              } catch (_) {}
+            }
             hasPlayed = true;
             errRetries = 0;
             killCaptions();
@@ -951,8 +988,100 @@
 
   function restart() {
     if (!currentPlayerReady()) return;
+    introSkippedItemId = null;
     resumePlayback(true);
     toast("เริ่มใหม่ตั้งแต่ต้น", "ok");
+  }
+
+  function seekBack10() {
+    if (!currentPlayerReady()) return;
+    const target = Math.max(0, currentPosition() - 10);
+    try {
+      player.seekTo(target, true);
+      requestPlayback(wantsPlayback(), target);
+      toast("ย้อนกลับ 10 วินาที", "ok");
+    } catch (_) { toast("อุปกรณ์นี้ไม่รองรับการย้อนเวลา", "err"); }
+  }
+
+  function setIntroSkip(enabled) {
+    introSkipEnabled = !!enabled;
+    store.set("wm.introSkip", introSkipEnabled ? "1" : "0");
+    const button = $("#cIntroSkip");
+    if (button) {
+      button.textContent = "ตัดอินโทร: " + (introSkipEnabled ? "เปิด" : "ปิด");
+      button.setAttribute("aria-pressed", String(introSkipEnabled));
+    }
+    toast(introSkipEnabled ? "เปิดตัดอินโทร 15 วินาที" : "ปิดตัดอินโทร", "ok");
+  }
+
+  function updatePlayModeButton() {
+    const labels = { sequential: "เล่นตามคิว", shuffle: "สุ่มเพลง", stop_after_current: "หยุดหลังจบ" };
+    const button = $("#cPlayMode");
+    if (button) button.textContent = "โหมด: " + (labels[playMode] || labels.sequential);
+  }
+
+  async function cyclePlayMode() {
+    const modes = ["sequential", "shuffle", "stop_after_current"];
+    const next = modes[(modes.indexOf(playMode) + 1) % modes.length];
+    try {
+      const result = await post("/wm/host/play-mode", { mode: next });
+      playMode = result.playMode || next;
+      updatePlayModeButton();
+      toast("เปลี่ยนโหมดเล่นเพลงแล้ว", "ok");
+    } catch (_) {}
+  }
+
+  async function playCheer(kind) {
+    if (cheerMuted || cheerVolume <= 0) return false;
+    if (cheerActive) return false;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) { toast("เบราว์เซอร์ไม่รองรับเสียงเชียร์", "err"); return false; }
+    cheerActive = true;
+    try {
+      if (!cheerContext || cheerContext.state === "closed") cheerContext = new AudioContext();
+      const ctx = cheerContext;
+      if (ctx.state === "suspended") await ctx.resume();
+      const master = ctx.createGain();
+      cheerMasterGain = master;
+      master.gain.value = cheerMuted ? 0 : cheerVolume / 100;
+      master.connect(ctx.destination);
+      const presets = [[660,880],[523,784],[440,660],[587,880],[392,587],[740,988]];
+      const notes = presets[((Number(kind) % presets.length) + presets.length) % presets.length];
+      const start = ctx.currentTime + 0.02;
+      notes.forEach((frequency, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        const at = start + i * 0.16;
+        osc.type = "triangle"; osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.16, at + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+        osc.connect(gain).connect(master);
+        osc.start(at); osc.stop(at + 0.24);
+      });
+      window.setTimeout(() => { master.disconnect(); if (cheerMasterGain === master) cheerMasterGain = null; cheerActive = false; }, 900);
+      return true;
+    } catch (_) {
+      cheerActive = false;
+      toast("เล่นเสียงเชียร์ไม่สำเร็จ", "err");
+      return false;
+    }
+  }
+  function syncCheerControls() {
+    const mute = $("#cCheerMute"), volume = $("#cheerVolume"), label = $("#cCheerMuteLabel");
+    if (mute) { mute.setAttribute("aria-pressed", String(cheerMuted)); mute.classList.toggle("active", cheerMuted); }
+    if (volume) volume.value = String(cheerVolume);
+    if (label) label.textContent = cheerMuted ? "เปิดเสียงเชียร์" : "ปิดเสียงเชียร์";
+    if (cheerMasterGain) cheerMasterGain.gain.value = cheerMuted ? 0 : cheerVolume / 100;
+  }
+
+  function setMinimalMode(enabled) {
+    document.body.classList.toggle("minimal-mode", !!enabled);
+    const button = $("#cMinimal");
+    if (button) {
+      button.setAttribute("aria-pressed", String(!!enabled));
+      button.textContent = enabled ? "ออกจาก Minimal" : "Minimal Mode";
+    }
+    store.set("wm.minimal", enabled ? "1" : "0");
   }
 
   function handleCmd() {
@@ -983,6 +1112,25 @@
     } catch (_) {}
   };
   $("#cRestart").onclick = restart;
+  $("#cBack10").onclick = seekBack10;
+  $("#cIntroSkip").onclick = () => setIntroSkip(!introSkipEnabled);
+  $("#cMinimal").onclick = () => setMinimalMode(!document.body.classList.contains("minimal-mode"));
+  $("#cPlayMode").onclick = cyclePlayMode;
+  $("#cCheer").onclick = async () => {
+    const played = await playCheer(Number($("#cheerType")?.value || 0));
+    if (played) banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ");
+  };
+  $("#cCheerMute").onclick = () => {
+    cheerMuted = !cheerMuted;
+    store.set("wm.cheerMuted", cheerMuted ? "1" : "0");
+    syncCheerControls();
+  };
+  $("#cheerVolume").oninput = (e) => {
+    cheerVolume = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+    store.set("wm.cheerVolume", String(cheerVolume));
+    syncCheerControls();
+  };
+  syncCheerControls();
   $("#cVolUp").onclick = () => adjustVolume(10);
   $("#cVolDown").onclick = () => adjustVolume(-10);
   // ---- เต็มจอ: เข้า/ออกได้จากปุ่มเราเสมอ (ป้ายสลับตามสถานะจริง รวม F11) ----
@@ -1184,6 +1332,9 @@
 
   function start() {
     started = true;
+    setMinimalMode(store.get("wm.minimal") === "1");
+    const introButton = $("#cIntroSkip");
+    if (introButton) { introButton.textContent = "ตัดอินโทร: " + (introSkipEnabled ? "เปิด" : "ปิด"); introButton.setAttribute("aria-pressed", String(introSkipEnabled)); }
     closed = false;
     requestScreenWakeLock();
     loadYTApi();

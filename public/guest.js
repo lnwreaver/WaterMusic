@@ -115,6 +115,27 @@
     }
   }
 
+  const voiceButton = $("#voiceSearch");
+  if (voiceButton) {
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) { voiceButton.disabled = true; voiceButton.title = "เบราว์เซอร์นี้ไม่รองรับการค้นหาด้วยเสียง"; }
+    else voiceButton.addEventListener("click", () => {
+      const recognition = new Speech();
+      recognition.lang = "th-TH";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      voiceButton.disabled = true;
+      voiceButton.textContent = "กำลังฟัง…";
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
+        if (transcript) { $("#q").value = transcript; $("#shootForm").requestSubmit(); }
+      };
+      recognition.onerror = () => toast("ค้นหาด้วยเสียงไม่สำเร็จ", "err");
+      recognition.onend = () => { voiceButton.disabled = false; voiceButton.textContent = "พูดค้นหา"; };
+      try { recognition.start(); } catch (_) { voiceButton.disabled = false; voiceButton.textContent = "พูดค้นหา"; }
+    });
+  }
+
   $("#shootForm").onsubmit = async (e) => {
     e.preventDefault();
     const q = $("#q").value.trim();

@@ -16,6 +16,7 @@ import json
 import math
 import os
 import re
+import random
 import secrets
 import signal
 import tempfile
@@ -238,6 +239,9 @@ def new_room(key: str, password: dict) -> dict:
         "accepting": True,
         "song_limit": 0,
         "fullscreen": False,
+        "play_mode": "sequential",
+        "completed_songs": 0,
+        "completed_history": [],
         "cond": threading.Condition(),
         "created_at": time.time(),
         "closed": None,
@@ -375,6 +379,9 @@ def public_state(room: dict, guest: dict | None = None) -> dict:
         "accepting": room.get("accepting", True),
         "songLimit": room["song_limit"],
         "fullscreen": bool(room.get("fullscreen", False)),
+        "playMode": room.get("play_mode", "sequential"),
+        "completedSongs": int(room.get("completed_songs", 0)),
+        "completedHistory": list(room.get("completed_history", []))[-10:],
         "seq": room["seq"],
     }
 
@@ -860,10 +867,17 @@ def make_item(info: dict, guest: dict | None) -> dict:
     }
 
 
-def advance(room: dict) -> None:
+def advance(room: dict, completed: bool = False) -> None:
     room["play_guard_until"] = time.time() + 8
+    if completed and room.get("play_mode") == "stop_after_current" and room.get("now"):
+        room["playing"] = False
+        room["pos"] = float(room.get("dur") or room["now"].get("duration") or 0)
+        room["at"] = time.time()
+        return
     if room["queue"]:
-        room["now"] = room["queue"].pop(0)
+        mode = room.get("play_mode", "sequential")
+        index = random.randrange(len(room["queue"])) if mode == "shuffle" else 0
+        room["now"] = room["queue"].pop(index)
         room["playing"] = True
         room["dur"] = room["now"].get("duration") or 0
     else:
@@ -946,6 +960,8 @@ STATIC = {
     "/i18n.js": "i18n.js",
     "/guest.js": "guest.js",
     "/host.js": "host.js",
+    "/screen.js": "screen.js",
+    "/screen.css": "screen.css",
     "/song-limit.js": "song-limit.js",
     "/favicon.svg": "favicon.svg",
 }
@@ -1118,6 +1134,18 @@ class Handler(BaseHTTPRequestHandler):
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
             query = dict(urllib.parse.parse_qsl(parsed.query))
+
+            if path.startswith("/screen/"):
+                room_name = urllib.parse.unquote(path[len("/screen/"):]).strip("/")
+                if not valid_name(room_name):
+                    return self._send(404, b"not found", "text/plain")
+                room = get_or_die(room_name)
+                with room["cond"]:
+                    if room["closed"]:
+                        raise RoomClosed(room["closed"])
+                    if not self._guest(room):
+                        return self._join_required()
+                    return self._static("screen.html")
 
             if path == "/wm/health":
                 return self._json(200, {"ok": True, "rooms": len(ROOMS)})
@@ -1419,6 +1447,18 @@ class Handler(BaseHTTPRequestHandler):
                     state = {"songLimit": limit, "seq": room["seq"]}
                 save_rooms()
                 return self._json(200, state)
+
+            if path == "/wm/host/play-mode":
+                room = get_or_die(body.get("room", ""))
+                with room["cond"]:
+                    self._require_staff(room, body)
+                    mode = body.get("mode")
+                    if mode not in ("sequential", "shuffle", "stop_after_current"):
+                        return self._json(400, {"error": "โหมดเล่นเพลงไม่ถูกต้อง"})
+                    room["play_mode"] = mode
+                    bump(room)
+                    save_rooms()
+                return self._json(200, {"playMode": mode})
 
             if path == "/wm/host/cmd":
                 room = get_or_die(body.get("room", ""))
@@ -1749,7 +1789,10 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("error") and room["now"]:
             room["last_skip"] = {"at": time.time()}
         if body.get("ended") and room["now"]:
-            advance(room)
+            room["completed_songs"] = int(room.get("completed_songs", 0)) + 1
+            room["completed_history"] = (room.get("completed_history") or []) + [str(room["now"].get("title") or "เพลง")[:200]]
+            room["completed_history"] = room["completed_history"][-100:]
+            advance(room, completed=True)
         current = (
             room["playing"],
             room["fullscreen"],
