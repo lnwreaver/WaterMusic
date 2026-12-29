@@ -20,6 +20,9 @@
   let playMode = "sequential";
   let completedSongs = 0;
   let lastAutoFullscreenPlaying = false;
+  let cheerContext = null, cheerActive = false;
+  let cheerMuted = store.get("wm.cheerMuted") === "1";
+  let cheerVolume = Math.max(0, Math.min(100, Number(store.get("wm.cheerVolume") ?? 55)));
   let introSkipEnabled = store.get("wm.introSkip") === "1";
 
   const joinUrl = () => location.origin + "/r/" + encodeURIComponent(ROOM);
@@ -1026,24 +1029,45 @@
     } catch (_) {}
   }
 
-  function playCheer(kind) {
+  async function playCheer(kind) {
+    if (cheerMuted || cheerVolume <= 0) return false;
+    if (cheerActive) return false;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) { toast("เบราว์เซอร์ไม่รองรับเสียงเชียร์", "err"); return false; }
+    cheerActive = true;
     try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return toast("เบราว์เซอร์ไม่รองรับเสียงเชียร์", "err");
-      const ctx = new AudioContext();
+      if (!cheerContext || cheerContext.state === "closed") cheerContext = new AudioContext();
+      const ctx = cheerContext;
+      if (ctx.state === "suspended") await ctx.resume();
+      const master = ctx.createGain();
+      master.gain.value = cheerVolume / 100;
+      master.connect(ctx.destination);
       const presets = [[660,880],[523,784],[440,660],[587,880],[392,587],[740,988]];
-      const notes = presets[kind % presets.length];
+      const notes = presets[((Number(kind) % presets.length) + presets.length) % presets.length];
+      const start = ctx.currentTime + 0.02;
       notes.forEach((frequency, i) => {
         const osc = ctx.createOscillator(), gain = ctx.createGain();
+        const at = start + i * 0.16;
         osc.type = "triangle"; osc.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + i * 0.16 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.16 + 0.22);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.16); osc.stop(ctx.currentTime + i * 0.16 + 0.24);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.16, at + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+        osc.connect(gain).connect(master);
+        osc.start(at); osc.stop(at + 0.24);
       });
-      setTimeout(() => ctx.close().catch(() => {}), 1600);
-    } catch (_) { toast("เล่นเสียงเชียร์ไม่สำเร็จ", "err"); }
+      window.setTimeout(() => { master.disconnect(); cheerActive = false; }, 900);
+      return true;
+    } catch (_) {
+      cheerActive = false;
+      toast("เล่นเสียงเชียร์ไม่สำเร็จ", "err");
+      return false;
+    }
+  }
+  function syncCheerControls() {
+    const mute = $("#cCheerMute"), volume = $("#cheerVolume"), label = $("#cCheerMuteLabel");
+    if (mute) { mute.setAttribute("aria-pressed", String(cheerMuted)); mute.classList.toggle("active", cheerMuted); }
+    if (volume) volume.value = String(cheerVolume);
+    if (label) label.textContent = cheerMuted ? "เปิดเสียงเชียร์" : "ปิดเสียงเชียร์";
   }
 
   function setMinimalMode(enabled) {
@@ -1088,7 +1112,21 @@
   $("#cIntroSkip").onclick = () => setIntroSkip(!introSkipEnabled);
   $("#cMinimal").onclick = () => setMinimalMode(!document.body.classList.contains("minimal-mode"));
   $("#cPlayMode").onclick = cyclePlayMode;
-  $("#cCheer").onclick = () => { playCheer(Number($("#cheerType")?.value || 0)); banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ"); };
+  $("#cCheer").onclick = async () => {
+    const played = await playCheer(Number($("#cheerType")?.value || 0));
+    if (played) banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ");
+  };
+  $("#cCheerMute").onclick = () => {
+    cheerMuted = !cheerMuted;
+    store.set("wm.cheerMuted", cheerMuted ? "1" : "0");
+    syncCheerControls();
+  };
+  $("#cheerVolume").oninput = (e) => {
+    cheerVolume = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+    store.set("wm.cheerVolume", String(cheerVolume));
+    syncCheerControls();
+  };
+  syncCheerControls();
   $("#cVolUp").onclick = () => adjustVolume(10);
   $("#cVolDown").onclick = () => adjustVolume(-10);
   // ---- เต็มจอ: เข้า/ออกได้จากปุ่มเราเสมอ (ป้ายสลับตามสถานะจริง รวม F11) ----
