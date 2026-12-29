@@ -960,6 +960,8 @@ STATIC = {
     "/i18n.js": "i18n.js",
     "/guest.js": "guest.js",
     "/host.js": "host.js",
+    "/screen.js": "screen.js",
+    "/screen.css": "screen.css",
     "/song-limit.js": "song-limit.js",
     "/favicon.svg": "favicon.svg",
 }
@@ -1132,6 +1134,18 @@ class Handler(BaseHTTPRequestHandler):
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
             query = dict(urllib.parse.parse_qsl(parsed.query))
+
+            if path.startswith("/screen/"):
+                room_name = urllib.parse.unquote(path[len("/screen/"):]).strip("/")
+                if not valid_name(room_name):
+                    return self._send(404, b"not found", "text/plain")
+                room = get_or_die(room_name)
+                with room["cond"]:
+                    if room["closed"]:
+                        raise RoomClosed(room["closed"])
+                    if not self._guest(room):
+                        return self._join_required()
+                    return self._static("screen.html", csp=GUEST_CSP)
 
             if path == "/wm/health":
                 return self._json(200, {"ok": True, "rooms": len(ROOMS)})
