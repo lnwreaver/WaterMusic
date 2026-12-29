@@ -861,3 +861,20 @@ body.minimal-mode .queue-panel { display: none !important; }
 @media (max-width: 700px) {
   #cBack10, #cIntroSkip, #cMinimal { min-height: 44px; }
 }
+
+
+/* P5: keyboard and Android TV remote focus visibility */
+:where(button, input, select, a, [tabindex]):focus-visible {
+  outline: 3px solid #facc15;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, .18);
+}
+@media (min-width: 900px) and (pointer: coarse) {
+  .controls .btn, .tools button, .chip, #cPlayMode, #cheerType {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
