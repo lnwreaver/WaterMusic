@@ -20,7 +20,7 @@
   let playMode = "sequential";
   let completedSongs = 0;
   let lastAutoFullscreenPlaying = false;
-  let cheerContext = null, cheerActive = false;
+  let cheerContext = null, cheerActive = false, cheerMasterGain = null;
   let cheerMuted = store.get("wm.cheerMuted") === "1";
   let cheerVolume = Math.max(0, Math.min(100, Number(store.get("wm.cheerVolume") ?? 55)));
   let introSkipEnabled = store.get("wm.introSkip") === "1";
@@ -1042,7 +1042,8 @@
       const ctx = cheerContext;
       if (ctx.state === "suspended") await ctx.resume();
       const master = ctx.createGain();
-      master.gain.value = cheerVolume / 100;
+      cheerMasterGain = master;
+      master.gain.value = cheerMuted ? 0 : cheerVolume / 100;
       master.connect(ctx.destination);
       const presets = [[660,880],[523,784],[440,660],[587,880],[392,587],[740,988]];
       const notes = presets[((Number(kind) % presets.length) + presets.length) % presets.length];
@@ -1057,7 +1058,7 @@
         osc.connect(gain).connect(master);
         osc.start(at); osc.stop(at + 0.24);
       });
-      window.setTimeout(() => { master.disconnect(); cheerActive = false; }, 900);
+      window.setTimeout(() => { master.disconnect(); if (cheerMasterGain === master) cheerMasterGain = null; cheerActive = false; }, 900);
       return true;
     } catch (_) {
       cheerActive = false;
@@ -1070,6 +1071,7 @@
     if (mute) { mute.setAttribute("aria-pressed", String(cheerMuted)); mute.classList.toggle("active", cheerMuted); }
     if (volume) volume.value = String(cheerVolume);
     if (label) label.textContent = cheerMuted ? "เปิดเสียงเชียร์" : "ปิดเสียงเชียร์";
+    if (cheerMasterGain) cheerMasterGain.gain.value = cheerMuted ? 0 : cheerVolume / 100;
   }
 
   function setMinimalMode(enabled) {
