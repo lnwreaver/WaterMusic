@@ -22,3 +22,6 @@ jobs:
           node --check public/host.js
           node --check public/guest.js
           node --check public/landing.js
+          node --check public/screen.js
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
