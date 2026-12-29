@@ -1148,7 +1148,8 @@
     if (!stage || !card) return;
     const sideBySide =
       window.matchMedia("(orientation: landscape)").matches &&
-      !document.body.classList.contains("immersive");
+      !document.body.classList.contains("immersive") &&
+      !document.body.classList.contains("minimal-mode");
     if (!sideBySide) {
       stage.style.height = "";
       return;
