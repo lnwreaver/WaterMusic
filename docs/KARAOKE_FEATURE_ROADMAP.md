@@ -48,12 +48,12 @@ Status: active product scope. This roadmap excludes subtitle, lyric-display, and
 - Acceptance: queue remains intact after refresh/reconnect; mode transitions are deterministic; no lyric display or transcription.
 
 ### P3 — Party experience
-- Add six synthesized cheer tone patterns, configurable interaction, celebration banner, and 10-song session recap.
+- Add six synthesized cheer tone patterns, host mute/unmute, 0–100% cheer volume, no-overlap protection, celebration banner, and 10-song session recap.
 - Acceptance: effects never block playback and do not expose guest-controlled script or HTML.
 
 ### P4 — Device and kiosk compatibility
 - Test PC, iOS/Android phones, tablets, and Android TV browsers.
-- Implement a deliberate mirrored/second-screen mode with one playback authority.
+- Implement an authenticated read-only second-screen viewer with one playback authority; guest must join the room on that device before opening the viewer. Show metadata, progress, and queue only; do not create a second YouTube player.
 - When playback transitions from stopped/paused to playing, automatically expand the host display into immersive full-window mode (hide the queue/sidebar and maximize the player); retain the existing manual fullscreen toggle to exit. Native browser/OS fullscreen may only be entered when the browser grants a user gesture, so the CSS immersive fallback must always work.
 - Acceptance: no duplicate playback, no competing host authority, controls remain usable at TV distance, and reconnection restores the current room state.
 
