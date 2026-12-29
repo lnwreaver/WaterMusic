@@ -241,6 +241,7 @@ def new_room(key: str, password: dict) -> dict:
         "fullscreen": False,
         "play_mode": "sequential",
         "completed_songs": 0,
+        "completed_history": [],
         "cond": threading.Condition(),
         "created_at": time.time(),
         "closed": None,
@@ -380,6 +381,7 @@ def public_state(room: dict, guest: dict | None = None) -> dict:
         "fullscreen": bool(room.get("fullscreen", False)),
         "playMode": room.get("play_mode", "sequential"),
         "completedSongs": int(room.get("completed_songs", 0)),
+        "completedHistory": list(room.get("completed_history", []))[-10:],
         "seq": room["seq"],
     }
 
@@ -1775,6 +1777,8 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("error") and room["now"]:
             room["last_skip"] = {"at": time.time()}
         if body.get("ended") and room["now"]:
+            room["completed_history"] = (room.get("completed_history") or []) + [str(room["now"].get("title") or "เพลง")[:200]]
+            room["completed_history"] = room["completed_history"][-100:]
             advance(room, completed=True)
         current = (
             room["playing"],
