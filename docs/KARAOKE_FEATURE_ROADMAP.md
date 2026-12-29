@@ -54,6 +54,7 @@ Status: active product scope. This roadmap excludes subtitle, lyric-display, and
 ### P4 — Device and kiosk compatibility
 - Test PC, iOS/Android phones, tablets, and Android TV browsers.
 - Implement a deliberate mirrored/second-screen mode with one playback authority.
+- When playback transitions from stopped/paused to playing, automatically expand the host display into immersive full-window mode (hide the queue/sidebar and maximize the player); retain the existing manual fullscreen toggle to exit. Native browser/OS fullscreen may only be entered when the browser grants a user gesture, so the CSS immersive fallback must always work.
 - Acceptance: no duplicate playback, no competing host authority, controls remain usable at TV distance, and reconnection restores the current room state.
 
 ## Security and deployment constraints
