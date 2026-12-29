@@ -846,3 +846,18 @@ header.top .brand { flex: none; }
     padding: 20px;
   }
 }
+
+
+/* P1: Minimal Mode — simplified host controls for touch and TV distance */
+body.minimal-mode .side-col .queue-panel { display: none; }
+body.minimal-mode .stage-wrap { grid-template-columns: minmax(0, 1fr) !important; }
+body.minimal-mode .stage-col { width: 100%; }
+body.minimal-mode .controls { gap: 12px; }
+body.minimal-mode .controls .btn { min-height: 52px; padding: 14px 20px; font-size: 16px; }
+body.minimal-mode .controls .nowtitle { font-size: clamp(20px, 3vw, 32px); }
+body.minimal-mode .join-card { max-width: 520px; margin-inline: auto; }
+body.minimal-mode .queue-panel { display: none !important; }
+#cBack10:disabled { opacity: .45; }
+@media (max-width: 700px) {
+  #cBack10, #cIntroSkip, #cMinimal { min-height: 44px; }
+}
