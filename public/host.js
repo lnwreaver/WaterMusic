@@ -16,6 +16,8 @@
   let hostSessionEstablished = false; // เคยยืนยันตัวเป็น host สำเร็จในรอบนี้ — ใช้จำแนก "โดนแย่ง" จาก "token โทรม"
   let volume = parseInt(store.get("wm.vol") || "100", 10) || 100;
   let lastNowId = null, lastCmdSeq = null;
+  let introSkippedItemId = null;
+  let introSkipEnabled = store.get("wm.introSkip") === "1";
 
   const joinUrl = () => location.origin + "/r/" + encodeURIComponent(ROOM);
   // ชื่อห้อง case-sensitive: เก็บตามที่พิมพ์ (ตัดเฉพาะยาวเกิน 40)
@@ -384,6 +386,7 @@
     const nowId = now?.id ?? null;
     if (nowId !== lastNowId) {
       lastNowId = nowId;
+      introSkippedItemId = null;
       if (now) banner("กำลังเล่น", now.title || "");
       else dismissBanner();
     }
@@ -714,6 +717,17 @@
               requestPlayback(true, currentPosition()); // Play from YouTube's own controls.
             }
             restorePauseSound();
+            if (introSkipEnabled && introSkippedItemId !== S.now.id) {
+              introSkippedItemId = S.now.id;
+              try {
+                const duration = Number(player.getDuration()) || Number(S.now.duration) || 0;
+                if (duration > 15 && currentPosition() < 15) {
+                  player.seekTo(15, true);
+                  requestPlayback(true, 15);
+                  toast("ข้ามอินโทร 15 วินาที", "ok");
+                }
+              } catch (_) {}
+            }
             hasPlayed = true;
             errRetries = 0;
             killCaptions();
@@ -951,8 +965,40 @@
 
   function restart() {
     if (!currentPlayerReady()) return;
+    introSkippedItemId = null;
     resumePlayback(true);
     toast("เริ่มใหม่ตั้งแต่ต้น", "ok");
+  }
+
+  function seekBack10() {
+    if (!currentPlayerReady()) return;
+    const target = Math.max(0, currentPosition() - 10);
+    try {
+      player.seekTo(target, true);
+      requestPlayback(wantsPlayback(), target);
+      toast("ย้อนกลับ 10 วินาที", "ok");
+    } catch (_) { toast("อุปกรณ์นี้ไม่รองรับการย้อนเวลา", "err"); }
+  }
+
+  function setIntroSkip(enabled) {
+    introSkipEnabled = !!enabled;
+    store.set("wm.introSkip", introSkipEnabled ? "1" : "0");
+    const button = $("#cIntroSkip");
+    if (button) {
+      button.textContent = "ตัดอินโทร: " + (introSkipEnabled ? "เปิด" : "ปิด");
+      button.setAttribute("aria-pressed", String(introSkipEnabled));
+    }
+    toast(introSkipEnabled ? "เปิดตัดอินโทร 15 วินาที" : "ปิดตัดอินโทร", "ok");
+  }
+
+  function setMinimalMode(enabled) {
+    document.body.classList.toggle("minimal-mode", !!enabled);
+    const button = $("#cMinimal");
+    if (button) {
+      button.setAttribute("aria-pressed", String(!!enabled));
+      button.textContent = enabled ? "ออกจาก Minimal" : "Minimal Mode";
+    }
+    store.set("wm.minimal", enabled ? "1" : "0");
   }
 
   function handleCmd() {
@@ -983,6 +1029,9 @@
     } catch (_) {}
   };
   $("#cRestart").onclick = restart;
+  $("#cBack10").onclick = seekBack10;
+  $("#cIntroSkip").onclick = () => setIntroSkip(!introSkipEnabled);
+  $("#cMinimal").onclick = () => setMinimalMode(!document.body.classList.contains("minimal-mode"));
   $("#cVolUp").onclick = () => adjustVolume(10);
   $("#cVolDown").onclick = () => adjustVolume(-10);
   // ---- เต็มจอ: เข้า/ออกได้จากปุ่มเราเสมอ (ป้ายสลับตามสถานะจริง รวม F11) ----
@@ -1184,6 +1233,9 @@
 
   function start() {
     started = true;
+    setMinimalMode(store.get("wm.minimal") === "1");
+    const introButton = $("#cIntroSkip");
+    if (introButton) { introButton.textContent = "ตัดอินโทร: " + (introSkipEnabled ? "เปิด" : "ปิด"); introButton.setAttribute("aria-pressed", String(introSkipEnabled)); }
     closed = false;
     requestScreenWakeLock();
     loadYTApi();
