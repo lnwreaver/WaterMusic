@@ -352,6 +352,10 @@ h2.sec {
 .adminbar .t button { background: var(--panel); color: var(--muted); font-size: 12px; }
 .adminbar .row { display: flex; flex-wrap: wrap; gap: 6px; }
 
+.cheer-volume-label { color: var(--muted); font-size: 12px; align-self: center; }
+.cheer-volume { width: 92px; min-width: 72px; accent-color: var(--accent, #28c5e8); }
+.screen-link a { color: #28c5e8; text-decoration: underline; }
+
 /* ---------- host (big screen) page ---------- */
 .stage-wrap {
   --host-gap: clamp(8px, 1.2vmin, 18px);
