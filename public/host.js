@@ -17,6 +17,8 @@
   let volume = parseInt(store.get("wm.vol") || "100", 10) || 100;
   let lastNowId = null, lastCmdSeq = null;
   let introSkippedItemId = null;
+  let playMode = "sequential";
+  let completedSongs = 0;
   let introSkipEnabled = store.get("wm.introSkip") === "1";
 
   const joinUrl = () => location.origin + "/r/" + encodeURIComponent(ROOM);
@@ -358,6 +360,12 @@
     }
 
     const now = S.now;
+    if (Number(S.completedSongs || 0) >= 10 && completedSongs < Number(S.completedSongs || 0)) {
+      completedSongs = Number(S.completedSongs || 0);
+      banner("ครบ 10 เพลงแล้ว", "สรุปรอบร้องเพลง");
+    }
+    playMode = S.playMode || playMode;
+    updatePlayModeButton();
     $("#idle").classList.toggle("hidden", !!now);
     $("#nowTitle").innerHTML = now ? esc(now.title) : window.t("ยังไม่มีเพลง");
     document.title = "WaterMusic";
@@ -991,6 +999,43 @@
     toast(introSkipEnabled ? "เปิดตัดอินโทร 15 วินาที" : "ปิดตัดอินโทร", "ok");
   }
 
+  function updatePlayModeButton() {
+    const labels = { sequential: "เล่นตามคิว", shuffle: "สุ่มเพลง", stop_after_current: "หยุดหลังจบ" };
+    const button = $("#cPlayMode");
+    if (button) button.textContent = "โหมด: " + (labels[playMode] || labels.sequential);
+  }
+
+  async function cyclePlayMode() {
+    const modes = ["sequential", "shuffle", "stop_after_current"];
+    const next = modes[(modes.indexOf(playMode) + 1) % modes.length];
+    try {
+      const result = await post("/wm/host/play-mode", { mode: next });
+      playMode = result.playMode || next;
+      updatePlayModeButton();
+      toast("เปลี่ยนโหมดเล่นเพลงแล้ว", "ok");
+    } catch (_) {}
+  }
+
+  function playCheer(kind) {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return toast("เบราว์เซอร์ไม่รองรับเสียงเชียร์", "err");
+      const ctx = new AudioContext();
+      const presets = [[660,880],[523,784],[440,660],[587,880],[392,587],[740,988]];
+      const notes = presets[kind % presets.length];
+      notes.forEach((frequency, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "triangle"; osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + i * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.16 + 0.22);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.16); osc.stop(ctx.currentTime + i * 0.16 + 0.24);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 1600);
+    } catch (_) { toast("เล่นเสียงเชียร์ไม่สำเร็จ", "err"); }
+  }
+
   function setMinimalMode(enabled) {
     document.body.classList.toggle("minimal-mode", !!enabled);
     const button = $("#cMinimal");
@@ -1032,6 +1077,8 @@
   $("#cBack10").onclick = seekBack10;
   $("#cIntroSkip").onclick = () => setIntroSkip(!introSkipEnabled);
   $("#cMinimal").onclick = () => setMinimalMode(!document.body.classList.contains("minimal-mode"));
+  $("#cPlayMode").onclick = cyclePlayMode;
+  $("#cCheer").onclick = () => { playCheer(Math.floor(Math.random() * 6)); banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ"); };
   $("#cVolUp").onclick = () => adjustVolume(10);
   $("#cVolDown").onclick = () => adjustVolume(-10);
   // ---- เต็มจอ: เข้า/ออกได้จากปุ่มเราเสมอ (ป้ายสลับตามสถานะจริง รวม F11) ----
