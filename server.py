@@ -240,6 +240,7 @@ def new_room(key: str, password: dict) -> dict:
         "song_limit": 0,
         "fullscreen": False,
         "play_mode": "sequential",
+        "completed_songs": 0,
         "cond": threading.Condition(),
         "created_at": time.time(),
         "closed": None,
@@ -378,6 +379,7 @@ def public_state(room: dict, guest: dict | None = None) -> dict:
         "songLimit": room["song_limit"],
         "fullscreen": bool(room.get("fullscreen", False)),
         "playMode": room.get("play_mode", "sequential"),
+        "completedSongs": int(room.get("completed_songs", 0)),
         "seq": room["seq"],
     }
 
@@ -865,6 +867,13 @@ def make_item(info: dict, guest: dict | None) -> dict:
 
 def advance(room: dict) -> None:
     room["play_guard_until"] = time.time() + 8
+    if room.get("play_mode") == "stop_after_current" and room.get("now"):
+        room["now"] = None
+        room["playing"] = False
+        room["dur"] = 0
+        room["pos"] = 0.0
+        room["at"] = time.time()
+        return
     if room["queue"]:
         mode = room.get("play_mode", "sequential")
         index = random.randrange(len(room["queue"])) if mode == "shuffle" else 0
@@ -1396,6 +1405,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not self._is_host(room, body.get("hostSession") or ""):
                         return self._json(401, {"error": "ไม่ใช่จอใหญ่ของห้องนี้"})
                     room["host_seen"] = time.time()
+                    if body.get("ended") and room.get("now"):
+                        room["completed_songs"] = int(room.get("completed_songs", 0)) + 1
                     self._update_playback(room, body)
                 return self._json(200, "ok")
 
