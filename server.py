@@ -865,9 +865,9 @@ def make_item(info: dict, guest: dict | None) -> dict:
     }
 
 
-def advance(room: dict) -> None:
+def advance(room: dict, completed: bool = False) -> None:
     room["play_guard_until"] = time.time() + 8
-    if room.get("play_mode") == "stop_after_current" and room.get("now"):
+    if completed and room.get("play_mode") == "stop_after_current" and room.get("now"):
         room["now"] = None
         room["playing"] = False
         room["dur"] = 0
@@ -1777,7 +1777,7 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("error") and room["now"]:
             room["last_skip"] = {"at": time.time()}
         if body.get("ended") and room["now"]:
-            advance(room)
+            advance(room, completed=True)
         current = (
             room["playing"],
             room["fullscreen"],
