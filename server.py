@@ -1405,8 +1405,6 @@ class Handler(BaseHTTPRequestHandler):
                     if not self._is_host(room, body.get("hostSession") or ""):
                         return self._json(401, {"error": "ไม่ใช่จอใหญ่ของห้องนี้"})
                     room["host_seen"] = time.time()
-                    if body.get("ended") and room.get("now"):
-                        room["completed_songs"] = int(room.get("completed_songs", 0)) + 1
                     self._update_playback(room, body)
                 return self._json(200, "ok")
 
@@ -1777,6 +1775,7 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("error") and room["now"]:
             room["last_skip"] = {"at": time.time()}
         if body.get("ended") and room["now"]:
+            room["completed_songs"] = int(room.get("completed_songs", 0)) + 1
             room["completed_history"] = (room.get("completed_history") or []) + [str(room["now"].get("title") or "เพลง")[:200]]
             room["completed_history"] = room["completed_history"][-100:]
             advance(room, completed=True)
