@@ -19,6 +19,7 @@
   let introSkippedItemId = null;
   let playMode = "sequential";
   let completedSongs = 0;
+  let lastAutoFullscreenPlaying = false;
   let introSkipEnabled = store.get("wm.introSkip") === "1";
 
   const joinUrl = () => location.origin + "/r/" + encodeURIComponent(ROOM);
@@ -360,6 +361,14 @@
     }
 
     const now = S.now;
+    // Auto-expand the host stage when playback starts. CSS immersive mode works
+    // without browser fullscreen permission; native fullscreen still requires a user gesture.
+    const playbackActive = wantsPlayback();
+    if (playbackActive && !lastAutoFullscreenPlaying) {
+      document.body.classList.add("immersive");
+      syncFsUI();
+    }
+    lastAutoFullscreenPlaying = playbackActive;
     if (Math.floor(Number(S.completedSongs || 0) / 10) > Math.floor(completedSongs / 10)) {
       completedSongs = Number(S.completedSongs || 0);
       const recent = (S.completedHistory || []).slice(-10);
