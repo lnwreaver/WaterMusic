@@ -360,9 +360,9 @@
     }
 
     const now = S.now;
-    if (Number(S.completedSongs || 0) >= 10 && completedSongs < Number(S.completedSongs || 0)) {
+    if (Math.floor(Number(S.completedSongs || 0) / 10) > Math.floor(completedSongs / 10)) {
       completedSongs = Number(S.completedSongs || 0);
-      banner("ครบ 10 เพลงแล้ว", "สรุปรอบร้องเพลง");
+      banner("ครบ " + completedSongs + " เพลงแล้ว", "จบรอบร้องเพลง 10 เพลง");
     }
     playMode = S.playMode || playMode;
     updatePlayModeButton();
@@ -1078,7 +1078,7 @@
   $("#cIntroSkip").onclick = () => setIntroSkip(!introSkipEnabled);
   $("#cMinimal").onclick = () => setMinimalMode(!document.body.classList.contains("minimal-mode"));
   $("#cPlayMode").onclick = cyclePlayMode;
-  $("#cCheer").onclick = () => { playCheer(Math.floor(Math.random() * 6)); banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ"); };
+  $("#cCheer").onclick = () => { playCheer(Number($("#cheerType")?.value || 0)); banner("เยี่ยมมาก!", "เสียงเชียร์จากระบบ"); };
   $("#cVolUp").onclick = () => adjustVolume(10);
   $("#cVolDown").onclick = () => adjustVolume(-10);
   // ---- เต็มจอ: เข้า/ออกได้จากปุ่มเราเสมอ (ป้ายสลับตามสถานะจริง รวม F11) ----
