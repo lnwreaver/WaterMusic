@@ -1145,7 +1145,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise RoomClosed(room["closed"])
                     if not self._guest(room):
                         return self._join_required()
-                    return self._static("screen.html", csp=GUEST_CSP)
+                    return self._static("screen.html")
 
             if path == "/wm/health":
                 return self._json(200, {"ok": True, "rooms": len(ROOMS)})
