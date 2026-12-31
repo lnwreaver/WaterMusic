@@ -223,6 +223,31 @@
     }
   }
 
+  function renderRatingPrompt() {
+    let panel = $("#ratingPrompt");
+    if (!panel) {
+      panel = document.createElement("section"); panel.id = "ratingPrompt"; panel.className = "rating-prompt hidden";
+      $(".shoot")?.insertAdjacentElement("afterend", panel);
+    }
+    const item = S?.ratingPrompt;
+    if (!item) { panel.classList.add("hidden"); return; }
+    panel.classList.remove("hidden"); panel.textContent = "";
+    const copy = document.createElement("div"); copy.className = "rating-copy";
+    const title = document.createElement("strong"); title.textContent = "ให้คะแนนเพลงที่เล่นจบ";
+    const name = document.createElement("div"); name.className = "muted"; name.textContent = item.title;
+    const count = document.createElement("div"); count.className = "muted";
+    count.textContent = item.count ? "คะแนนจริง " + item.count + " คน · เฉลี่ย " + item.average + "/5" : "ยังไม่มีคะแนนจากผู้ฟัง";
+    copy.append(title, name, count); panel.append(copy);
+    const stars = document.createElement("div"); stars.className = "rating-stars";
+    const voted = item.myRating != null;
+    for (let n = 1; n <= 5; n++) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "rating-star";
+      b.dataset.rate = String(n); b.dataset.song = item.id; b.textContent = n + " ★";
+      b.disabled = voted; b.setAttribute("aria-label", n + " ดาว"); stars.append(b);
+    }
+    panel.append(stars);
+    if (voted) { const done = document.createElement("span"); done.className = "rating-done"; done.textContent = "ให้คะแนนแล้ว"; panel.append(done); }
+  }
   function render() {
     if (!S) return;
 
@@ -268,6 +293,7 @@
     const searchIn = $("#q");
     if (searchIn) searchIn.disabled = locked;
     renderNowBlock();
+    renderRatingPrompt();
 
     $("#qcount").innerHTML = S.queue.length
       ? `${S.queue.length} ${window.t("เพลง")}<span class="sep"></span>${window.t("ของคุณ")} ${S.mine}`
@@ -309,7 +335,9 @@
   document.body.addEventListener("click", async (e) => {
     const rm = e.target.closest("[data-remove]"), sk = e.target.closest("[data-skip]");
     const mv = e.target.closest("[data-move]"), c = e.target.closest("[data-cmd]"), ad = e.target.closest("[data-admin]");
+    const rate = e.target.closest("[data-rate]");
     try {
+      if (rate) { rate.disabled = true; await api("/wm/rate", { room: ROOM, id: rate.dataset.song, rating: Number(rate.dataset.rate) }); toast("บันทึกคะแนนจริงแล้ว", "ok"); }
       if (mv) await api("/wm/host/move", { room: ROOM, role: "admin", id: mv.dataset.id, to: mv.dataset.move });
       if (c) await cmd({ action: c.dataset.cmd });
       if (ad && ad.dataset.admin === "skip" && S && S.now) {
