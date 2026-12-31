@@ -852,6 +852,16 @@ header.top .brand { flex: none; }
 }
 
 
+/* Real guest song ratings */
+.rating-prompt { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:14px 0; padding:14px 16px; border:1px solid rgba(56,189,248,.32); border-radius:16px; background:rgba(11,39,83,.72); }
+.rating-prompt.hidden { display:none; }
+.rating-copy { min-width:0; display:grid; gap:4px; }
+.rating-copy .muted { overflow-wrap:anywhere; }
+.rating-stars { display:flex; flex-wrap:wrap; gap:6px; }
+.rating-star { min-height:42px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--panel-2); color:var(--text); font-weight:700; cursor:pointer; }
+.rating-star:disabled { opacity:.55; cursor:default; }
+.rating-done { color:var(--accent-2); font-size:13px; white-space:nowrap; }
+@media (max-width:640px) { .rating-prompt { align-items:stretch; flex-direction:column; } .rating-stars { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); } .rating-star { padding:8px 2px; } }
 /* P1: Minimal Mode — simplified host controls for touch and TV distance */
 body.minimal-mode .side-col { display: none !important; }
 body.minimal-mode .stage-wrap { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr); }
