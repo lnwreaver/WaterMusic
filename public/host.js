@@ -726,6 +726,8 @@
         onStateChange: (e) => {
           if (e.target !== player || !currentPlayerReady()) return;
           if (e.data === YT.PlayerState.ENDED) {
+            // Exit fullscreen locally when the current song actually ends.
+            setFullscreen(false);
             if (hasPlayed && wantsPlayback()) {
               hasPlayed = false;
               endedNudgeAt = Date.now();
@@ -1097,7 +1099,7 @@
     else if (a === "restart") restart();
     else if (a === "volup") adjustVolume(10);
     else if (a === "voldown") adjustVolume(-10);
-    else if (a === "fullscreen") toggleFullscreen();
+    else if (a === "fullscreen") requestFullscreenApproval();
   }
 
   // ---------------------------------------------------------------- //
@@ -1183,7 +1185,9 @@
   async function setFullscreen(on) {
     try {
       if (on) {
-        const el = document.documentElement;
+        // Prefer the actual YouTube iframe so only the video enters native fullscreen.
+        const el = (player && typeof player.getIframe === "function" && player.getIframe()) ||
+          $("#stage") || document.documentElement;
         const req = el.requestFullscreen || el.webkitRequestFullscreen;
         if (!fsElement() && req) {
           try {
@@ -1215,6 +1219,36 @@
     syncFsUI();
   }
   function toggleFullscreen() { setFullscreen(!fsActive()); }
+
+  // A remote request cannot grant browser user activation. Require a direct Host click.
+  let fullscreenApproval = null;
+  function requestFullscreenApproval() {
+    if (fsActive() || fullscreenApproval?.isConnected) return;
+    const panel = document.createElement("div");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-live", "polite");
+    panel.style.cssText = "position:fixed;z-index:100000;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:14px 18px;border:1px solid #38bdf8;border-radius:16px;background:#071b3d;color:#fff;box-shadow:0 8px 32px #0008;font:600 16px system-ui,sans-serif";
+    const label = document.createElement("span");
+    label.textContent = "มีคำขอเปิด YouTube เต็มจอ";
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.textContent = "เปิดเต็มจอ";
+    accept.style.cssText = "border:0;border-radius:12px;padding:11px 16px;background:#38bdf8;color:#062044;font:700 15px system-ui,sans-serif;cursor:pointer";
+    const reject = document.createElement("button");
+    reject.type = "button";
+    reject.textContent = "ปิด";
+    reject.style.cssText = "border:1px solid #7893b8;border-radius:12px;padding:10px 13px;background:transparent;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer";
+    accept.addEventListener("click", () => {
+      panel.remove();
+      fullscreenApproval = null;
+      setFullscreen(true);
+    }, { once: true });
+    reject.addEventListener("click", () => { panel.remove(); fullscreenApproval = null; }, { once: true });
+    panel.append(label, accept, reject);
+    document.body.appendChild(panel);
+    fullscreenApproval = panel;
+    accept.focus();
+  }
   function handleFsChange() {
     if (!fsElement()) document.body.classList.remove("immersive");
     syncFsUI();
