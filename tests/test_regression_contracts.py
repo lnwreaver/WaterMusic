@@ -75,6 +75,21 @@ class RoomAndQueueRegressionTests(unittest.TestCase):
         self.assertFalse(server.valid_name("room?admin=1"))
 
 
+class RealSongRatingRegressionTests(unittest.TestCase):
+    def test_rating_requires_completed_track_and_unique_guest_vote(self):
+        source = (ROOT / "server.py").read_text(encoding="utf-8")
+        self.assertIn('if path == "/wm/rate":', source)
+        self.assertIn('type(rating) is not int or not 1 <= rating <= 5', source)
+        self.assertIn('guest["id"] in votes', source)
+        self.assertIn('room.setdefault("completed_tracks", [])', source)
+        self.assertIn('"ratingPrompt": _rating_prompt(room, viewer)', source)
+
+    def test_guest_prompt_posts_real_rating_to_server(self):
+        script = (ROOT / "public" / "guest.js").read_text(encoding="utf-8")
+        self.assertIn('const item = S?.ratingPrompt;', script)
+        self.assertIn('api("/wm/rate"', script)
+        self.assertIn('ให้คะแนนเพลงที่เล่นจบ', script)
+
 class MinimalModeRegressionTests(unittest.TestCase):
     def test_minimal_mode_keeps_exit_control_visible_below_full_height_stage(self):
         css = (ROOT / "public" / "style.css").read_text(encoding="utf-8")
