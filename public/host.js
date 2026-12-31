@@ -1185,7 +1185,9 @@
   async function setFullscreen(on) {
     try {
       if (on) {
-        const el = document.documentElement;
+        // Prefer the actual YouTube iframe so only the video enters native fullscreen.
+        const el = (player && typeof player.getIframe === "function" && player.getIframe()) ||
+          $("#stage") || document.documentElement;
         const req = el.requestFullscreen || el.webkitRequestFullscreen;
         if (!fsElement() && req) {
           try {
