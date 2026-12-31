@@ -242,6 +242,7 @@ def new_room(key: str, password: dict) -> dict:
         "play_mode": "sequential",
         "completed_songs": 0,
         "completed_history": [],
+        "completed_tracks": [],
         "cond": threading.Condition(),
         "created_at": time.time(),
         "closed": None,
@@ -354,6 +355,22 @@ def queued_by(room: dict, viewer: str) -> int:
     return sum(1 for item in room["queue"] if item.get("by") == viewer)
 
 
+def _rating_summary(track: dict, viewer: str = "") -> dict:
+    votes = track.get("votes") or {}
+    valid = [v for v in votes.values() if type(v) is int and 1 <= v <= 5]
+    return {"id": track.get("id", ""), "title": track.get("title", "เพลง"), "author": track.get("author", ""),
+            "average": round(sum(valid) / len(valid), 2) if valid else None, "count": len(valid),
+            "myRating": votes.get(viewer) if viewer else None}
+
+def _rating_summaries(room: dict, viewer: str = "") -> list:
+    return [_rating_summary(track, viewer) for track in (room.get("completed_tracks") or [])[-10:]]
+
+def _rating_prompt(room: dict, viewer: str = "") -> dict | None:
+    for track in reversed(room.get("completed_tracks") or []):
+        if viewer and viewer not in (track.get("votes") or {}):
+            return _rating_summary(track, viewer)
+    return None
+
 def public_state(room: dict, guest: dict | None = None) -> dict:
     viewer = guest["id"] if guest else ""
     queue = [decorated(i, viewer) for i in room["queue"]]
@@ -382,6 +399,8 @@ def public_state(room: dict, guest: dict | None = None) -> dict:
         "playMode": room.get("play_mode", "sequential"),
         "completedSongs": int(room.get("completed_songs", 0)),
         "completedHistory": list(room.get("completed_history", []))[-10:],
+        "ratingPrompt": _rating_prompt(room, viewer),
+        "recentRatings": _rating_summaries(room, viewer),
         "seq": room["seq"],
     }
 
@@ -1278,6 +1297,31 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/wm/guest/leave":
                 return self._leave_guest(room_key(body.get("room", "")))
 
+            if path == "/wm/rate":
+                room = get_or_die(body.get("room", ""))
+                item_id, rating = body.get("id"), body.get("rating")
+                if not isinstance(item_id, str) or not item_id or len(item_id) > 80:
+                    return self._json(400, {"error": "ไม่พบรหัสเพลง"})
+                if type(rating) is not int or not 1 <= rating <= 5:
+                    return self._json(400, {"error": "คะแนนต้องอยู่ระหว่าง 1–5 ดาว"})
+                with room["cond"]:
+                    guest, _ = self._room_participant(room, body)
+                    if not guest:
+                        return self._json(403, {"error": "ต้องเข้าห้องในฐานะผู้ฟังก่อนจึงจะให้คะแนนได้"})
+                    track = next((item for item in room.get("completed_tracks", []) if item.get("id") == item_id), None)
+                    if not track:
+                        return self._json(404, {"error": "ไม่พบเพลงที่เล่นจบแล้ว"})
+                    if time.time() - float(track.get("completed_at") or 0) > 86400:
+                        return self._json(410, {"error": "หมดเวลาให้คะแนนเพลงนี้แล้ว"})
+                    votes = track.setdefault("votes", {})
+                    if guest["id"] in votes:
+                        return self._json(409, {"error": "คุณให้คะแนนเพลงนี้ไปแล้ว"})
+                    votes[guest["id"]] = rating
+                    touch_guest(room, guest["id"])
+                    summary = _rating_summary(track, guest["id"])
+                    bump(room)
+                return self._json(200, {"rating": summary})
+
             if path == "/wm/add":
                 room = get_or_die(body.get("room", ""))
                 with room["cond"]:
@@ -1789,9 +1833,16 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("error") and room["now"]:
             room["last_skip"] = {"at": time.time()}
         if body.get("ended") and room["now"]:
+            completed = room["now"].copy()
             room["completed_songs"] = int(room.get("completed_songs", 0)) + 1
-            room["completed_history"] = (room.get("completed_history") or []) + [str(room["now"].get("title") or "เพลง")[:200]]
+            room["completed_history"] = (room.get("completed_history") or []) + [str(completed.get("title") or "เพลง")[:200]]
             room["completed_history"] = room["completed_history"][-100:]
+            tracks = room.setdefault("completed_tracks", [])
+            if not any(track.get("id") == completed.get("id") for track in tracks):
+                tracks.append({"id": completed.get("id", ""), "title": str(completed.get("title") or "เพลง")[:200],
+                               "author": str(completed.get("author") or "")[:100], "videoId": completed.get("videoId", ""),
+                               "completed_at": time.time(), "votes": {}})
+                room["completed_tracks"] = tracks[-100:]
             advance(room, completed=True)
         current = (
             room["playing"],
